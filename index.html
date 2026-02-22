@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Mini Sideswipe SOLO PRO++</title>
+<style>
+body{margin:0;overflow:hidden;background:#0b0b12;font-family:Arial;}
+canvas{display:block;}
+input{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:15px;font-size:20px;display:block;z-index:10;}
+/* Menu boutons responsive mobile */
+#menuButtons{
+    position:absolute;
+    top:65%; /* sous la voiture */
+    left:50%;
+    transform:translateX(-50%);
+    display:none;
+    text-align:center;
+    width:95%;  
+    max-width:350px;
+}
+#menuButtons button{
+    display:block;
+    width:100%;
+    margin:20px auto;
+    padding:25px; 
+    font-size:26px; 
+    border-radius:15px; 
+    background:#444;
+    color:white;
+    border:none;
+    touch-action: manipulation;
+}
+#menuButtons button:active{
+    background:#666;
+}
+
+/* Boutique et garage */
+#boutiquePanel,#garagePanel{position:absolute;top:20%;left:50%;transform:translateX(-50%);background:#222;color:white;padding:15px;display:none;max-width:90%;overflow:auto;}
+.boutiqueItem,.garageItem{padding:10px;margin:5px;border:2px solid white;display:inline-block;cursor:pointer;text-align:center;}
+.boutiqueItem:hover,.garageItem:hover{border-color:yellow;}
+</style>
+</head>
+<body>
+
+<input id="pseudoInput" placeholder="Entre ton pseudo..." />
+
+<canvas id="game"></canvas>
+
+<div id="menuButtons">
+  <button id="playBtn">Jouer</button>
+  <button id="boutiqueBtn">Boutique</button>
+  <button id="garageBtn">Garage</button>
+</div>
+
+<div id="boutiquePanel">
+  <h3>BOUTIQUE</h3>
+  <div id="boutiqueItems"></div>
+  <button onclick="closeBoutique()">Fermer</button>
+</div>
+
+<div id="garagePanel">
+  <h3>GARAGE</h3>
+  <div id="garageItems"></div>
+  <button onclick="closeGarage()">Fermer</button>
+</div>
+
+<script>
+// Canvas
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const input = document.getElementById("pseudoInput");
+const menuButtons = document.getElementById("menuButtons");
+const boutiqueBtn = document.getElementById("boutiqueBtn");
+const garageBtn = document.getElementById("garageBtn");
+const playBtn = document.getElementById("playBtn");
+const boutiquePanel = document.getElementById("boutiquePanel");
+const garagePanel = document.getElementById("garagePanel");
+const boutiqueItems = document.getElementById("boutiqueItems");
+const garageItems = document.getElementById("garageItems");
+
+let state = "login";
+let playerName = "";
+let coins = 100, xp = 0, level = 1;
+const MAX_LEVEL = 15, XP_PER_LEVEL = 300;
+let scorePlayer = 0, scoreOpponent = 0, matchTime = 120;
+let ground, goalWidth, goalHeight, goalTop;
+
+// Resize
+function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    ground = canvas.height * 0.9;
+    goalWidth = canvas.width * 0.12;
+    goalHeight = canvas.height * 0.3;
+    goalTop = ground - goalHeight;
+}
+window.addEventListener("resize", resize);
+resize();
+
+// Voitures réalistes
+let carsList = [];
+for (let i = 1; i <= 18; i++) {
+    carsList.push({name:"Voiture "+i, color:"#"+((1<<24)*Math.random()|0).toString(16).padStart(6,'0'), price:20+i*10});
+}
+
+// Couleurs voiture et balle
+let carColors = [];
+for (let i = 1; i <= 18; i++) carColors.push({name:"Couleur "+i,color:"#"+((1<<24)*Math.random()|0).toString(16).padStart(6,'0'), price:5+i*2});
+let ballColors = [];
+for (let i = 1; i <= 18; i++) ballColors.push({name:"Balle "+i,color:"#"+((1<<24)*Math.random()|0).toString(16).padStart(6,'0'), price:5+i*2});
+
+let ownedCars = Array(18).fill(false);
+ownedCars[0] = true;
+let selectedCar = 0;
+let selectedCarColor = 0;
+let selectedBallColor = 0;
+
+// Joueur et IA
+const car = {x:0, y:0, w:70, h:35, vx:0, vy:0, speed:0.3, jump:-10, jumps:2, color:carsList[selectedCar].color};
+const opponent = {x:canvas.width*0.7, y:ground-35, w:70, h:35, vx:0, vy:0, color:"red"};
+const ball = {x:0, y:0, r:18, vx:0, vy:0, color:ballColors[selectedBallColor].color};
+
+// Input
+const keys = {};
+addEventListener("keydown", e => keys[e.code]=true);
+addEventListener("keyup", e => keys[e.code]=false);
+
+// Menu buttons
+playBtn.addEventListener("click", ()=>{if(state==="menu"){state="playing"; menuButtons.style.display="none"; resetPositions(); matchTime=120;}});
+boutiqueBtn.addEventListener("click",()=>{if(state==="menu") openBoutique();});
+garageBtn.addEventListener("click",()=>{if(state==="menu") openGarage();});
+
+// Profile
+input.addEventListener("keydown", e=>{
+    if(e.key==="Enter" && input.value.trim()!==""){
+        playerName = input.value.trim();
+        loadProfile(); input.style.display="none"; menuButtons.style.display="block"; state="menu";
+    }
+});
+function saveProfile(){localStorage.setItem("player_"+playerName, JSON.stringify({coins,xp,selectedCar,selectedCarColor,selectedBallColor,ownedCars}));}
+function loadProfile(){const data=localStorage.getItem("player_"+playerName); 
+if(data){let p=JSON.parse(data); coins=p.coins; xp=p.xp; selectedCar=p.selectedCar||0; selectedCarColor=p.selectedCarColor||0; selectedBallColor=p.selectedBallColor||0; ownedCars=p.ownedCars||[true,...Array(17).fill(false)]; car.color=carsList[selectedCar].color;}
+else{coins=100; xp=0; ownedCars=[true,...Array(17).fill(false)];}
+updateLevel();}
+function updateLevel(){level=Math.floor(xp/XP_PER_LEVEL)+1; if(level>MAX_LEVEL) level=MAX_LEVEL;}
+
+// Reset positions
+function resetPositions(){car.x=canvas.width*0.2; car.y=ground-car.h; car.vx=0; car.vy=0; car.jumps=2; opponent.x=canvas.width*0.7; opponent.y=ground-opponent.h; opponent.vx=0; opponent.vy=0; ball.x=canvas.width/2; ball.y=canvas.height*0.4; ball.vx=0; ball.vy=0;}
+
+// Boutique / Garage
+function openBoutique(){state="boutique"; boutiquePanel.style.display="block"; boutiqueItems.innerHTML="";
+carsList.forEach((c,i)=>{let b=document.createElement("div");b.className="boutiqueItem";b.style.background=c.color;b.innerText=c.name+"\nPrix: "+c.price+" coins"; b.onclick=()=>{
+if(!ownedCars[i]){if(coins>=c.price){coins-=c.price; ownedCars[i]=true; saveProfile(); alert("Achat réussi !");} else alert("Pas assez de coins");}
+boutiquePanel.style.display="none"; state="menu"; menuButtons.style.display="block";}; boutiqueItems.appendChild(b);});}
+function closeBoutique(){state="menu"; boutiquePanel.style.display="none"; menuButtons.style.display="block";}
+function openGarage(){state="garage"; garagePanel.style.display="block"; garageItems.innerHTML="";
+ownedCars.forEach((owned,i)=>{if(owned){let b=document.createElement("div");b.className="garageItem";b.style.background=carsList[i].color; b.innerText=carsList[i].name; b.onclick=()=>{selectedCar=i; car.color=carsList[i].color; saveProfile(); garagePanel.style.display="none"; state="menu"; menuButtons.style.display="block";}; garageItems.appendChild(b);}});}
+function closeGarage(){state="menu"; garagePanel.style.display="none"; menuButtons.style.display="block";}
+
+// Collision IA ↔ balle
+function checkBallIA() {
+    let dx = ball.x - (opponent.x + opponent.w/2);
+    let dy = ball.y - (opponent.y + opponent.h/2);
+    let distX = Math.abs(dx);
+    let distY = Math.abs(dy);
+
+    if(distX < ball.r + opponent.w/2 && distY < ball.r + opponent.h/2){
+        if(Math.abs(dx) > Math.abs(dy)){
+            ball.vx = dx > 0 ? Math.abs(ball.vx)+0.5 : -Math.abs(ball.vx)-0.5;
+        } else {
+            ball.vy = dy > 0 ? Math.abs(ball.vy)+0.5 : -Math.abs(ball.vy)-0.5;
+        }
+        if(ball.x < opponent.x) ball.x = opponent.x - ball.r;
+        if(ball.x > opponent.x + opponent.w) ball.x = opponent.x + opponent.w + ball.r;
+        if(ball.y < opponent.y) ball.y = opponent.y - ball.r;
+        if(ball.y > opponent.y + opponent.h) ball.y = opponent.y + opponent.h + ball.r;
+    }
+}
+
+// Update
+function update(){
+if(state==="playing"){
+// Joueur
+if(keys["ArrowRight"]) car.vx+=car.speed;
+if(keys["ArrowLeft"]) car.vx-=car.speed;
+if(keys["ArrowUp"] && car.jumps>0){car.vy=car.jump; car.jumps--; keys["ArrowUp"]=false;}
+car.vy+=0.4; ball.vy+=0.4; car.x+=car.vx; car.y+=car.vy; ball.x+=ball.vx; ball.y+=ball.vy;
+car.vx*=0.98; ball.vx*=0.995; ball.vy*=0.995;
+
+// Collision terrain
+if(car.x<0){car.x=0; car.vx=0;} if(car.x+car.w>canvas.width){car.x=canvas.width-car.w; car.vx=0;}
+if(car.y+car.h>ground){car.y=ground-car.h; car.vy=0; car.jumps=2;} 
+if(ball.y+ball.r>ground){ball.y=ground-ball.r; ball.vy*=-0.7;}
+if(ball.y-ball.r<0) ball.vy*=-0.7;
+
+// Collision voiture-balle
+let dx=ball.x-(car.x+car.w/2); let dy=ball.y-(car.y+car.h/2); let dist=Math.sqrt(dx*dx+dy*dy);
+if(dist < ball.r + Math.max(car.w,car.h)/2){let force=5; ball.vx+=dx/dist*force; ball.vy+=dy/dist*force;}
+
+// Collision buts
+if(ball.x-ball.r<goalWidth && ball.y>goalTop && ball.y<ground){scorePlayer++; coins += 5; xp+=50; updateLevel(); saveProfile(); resetPositions();}
+if(ball.x+ball.r>canvas.width-goalWidth && ball.y>goalTop && ball.y<ground){scoreOpponent++; resetPositions();}
+
+// Timer
+matchTime-=1/60;
+if(matchTime <= 0){
+    resetPositions();
+    scorePlayer = 0;
+    scoreOpponent = 0;
+    matchTime = 120;
+    state = "menu";         
+    menuButtons.style.display = "block";
+}
+
+// IA roulante adaptative ultra rapide
+let iaSpeed = 0.3;
+if(level >= 15) iaSpeed = 2.0;
+else if(level >= 10) iaSpeed = 1.5;
+else if(level >= 5) iaSpeed = 1.0;
+else iaSpeed = 0.3;
+
+// Déplacement IA vers la balle
+if(opponent.x+opponent.w/2 < ball.x) opponent.vx=iaSpeed;
+else opponent.vx=-iaSpeed;
+opponent.x+=opponent.vx;
+opponent.y=ground-opponent.h; // IA reste sur le sol
+
+// Collision IA ↔ balle
+checkBallIA();
+}
+}
+
+// Draw
+function draw(){
+ctx.clearRect(0,0,canvas.width,canvas.height);
+if(state==="menu"||state==="login"){
+ctx.fillStyle="white"; ctx.font="40px Arial"; ctx.fillText("Bienvenue "+playerName,canvas.width*0.3,canvas.height*0.2);
+ctx.fillText("Niveau: "+level,20,40); ctx.fillText("XP: "+xp+"/"+XP_PER_LEVEL,20,70); ctx.fillText("Coins: "+coins,20,100);
+
+// Voiture centrale
+ctx.fillStyle=car.color; ctx.fillRect(canvas.width/2-35,canvas.height/2-17,70,35); 
+ctx.fillStyle="black"; // roues
+ctx.beginPath(); ctx.arc(canvas.width/2-25,canvas.height/2+18,8,0,2*Math.PI); ctx.fill();
+ctx.beginPath(); ctx.arc(canvas.width/2+25,canvas.height/2+18,8,0,2*Math.PI); ctx.fill();
+return;
+}
+
+// Terrain
+ctx.fillStyle="#2c2c3a"; ctx.fillRect(0,ground,canvas.width,canvas.height-ground);
+ctx.strokeStyle="white"; ctx.strokeRect(0,ground-goalHeight,goalWidth,goalHeight);
+ctx.strokeRect(canvas.width-goalWidth,ground-goalHeight,goalWidth,goalHeight);
+
+// Joueur
+ctx.fillStyle=car.color; ctx.fillRect(car.x,car.y,car.w,car.h);
+ctx.fillStyle="black"; ctx.beginPath(); ctx.arc(car.x+10,car.y+car.h,8,0,2*Math.PI); ctx.fill();
+ctx.beginPath(); ctx.arc(car.x+car.w-10,car.y+car.h,8,0,2*Math.PI); ctx.fill();
+
+// IA
+ctx.fillStyle=opponent.color; ctx.fillRect(opponent.x,opponent.y,opponent.w,opponent.h);
+ctx.beginPath(); ctx.arc(opponent.x+10,opponent.y+opponent.h,8,0,2*Math.PI); ctx.fill();
+ctx.beginPath(); ctx.arc(opponent.x+opponent.w-10,opponent.y+opponent.h,8,0,2*Math.PI); ctx.fill();
+
+// Balle
+ctx.beginPath(); ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2); ctx.fillStyle=ballColors[selectedBallColor].color; ctx.fill();
+
+// Score et timer
+ctx.fillStyle="white"; ctx.font="24px Arial"; ctx.fillText(scorePlayer+" - "+scoreOpponent,canvas.width/2,40);
+ctx.fillText("Temps: "+Math.ceil(matchTime),canvas.width/2,70);
+}
+
+// Loop
+function loop(){update(); draw(); requestAnimationFrame(loop);}
+loop();
+</script>
+</body>
+</html>

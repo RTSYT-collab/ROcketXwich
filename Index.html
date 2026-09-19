@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Market Rush</title>
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #0b1020;
+    color: white;
+}
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+    padding: 20px;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+h1 {
+    margin: 0;
+}
+
+.money {
+    background: #18223c;
+    padding: 15px 20px;
+    border-radius: 15px;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+
+/* =========================
+   NAVIGATION
+========================= */
+
+.nav {
+    display: flex;
+    gap: 10px;
+    margin: 25px 0;
+}
+
+.nav button {
+    flex: 1;
+    padding: 15px;
+    border: none;
+    border-radius: 12px;
+    background: #202b47;
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.nav button:hover {
+    background: #2d3b60;
+}
+
+.nav button.active {
+    background: #19b967;
+}
+
+
+/* =========================
+   SECTIONS
+========================= */
+
+.section {
+    display: none;
+}
+
+.section.active {
+    display: block;
+}
+
+.panel {
+    background: #121a30;
+    border-radius: 16px;
+    padding: 20px;
+}
+
+
+/* =========================
+   MARCHE
+========================= */
+
+.market {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 15px;
+}
+
+.asset {
+    background: #192541;
+    padding: 16px;
+    border-radius: 15px;
+}
+
+.asset-name {
+    font-size: 19px;
+    font-weight: bold;
+}
+
+.price {
+    font-size: 24px;
+    font-weight: bold;
+    margin: 10px 0;
+}
+
+.change {
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+.green-text {
+    color: #39df86;
+}
+
+.red-text {
+    color: #ff5e70;
+}
+
+.amounts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 12px 0;
+}
+
+.amounts button {
+    border: none;
+    border-radius: 8px;
+    padding: 8px;
+    background: #293653;
+    color: white;
+    cursor: pointer;
+}
+
+.amounts button:hover {
+    background: #354566;
+}
+
+.amounts button.selected {
+    background: #19b967;
+}
+
+.amounts button:disabled {
+    cursor: not-allowed;
+}
+
+.invest {
+    width: 100%;
+    border: none;
+    padding: 11px;
+    border-radius: 10px;
+    background: #19b967;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.invest:hover {
+    background: #16a85d;
+}
+
+.timer {
+    color: #9ca8c5;
+    margin-bottom: 20px;
+}
+
+
+/* =========================
+   INVESTISSEMENTS
+========================= */
+
+.investment {
+    background: #192541;
+    padding: 16px;
+    border-radius: 14px;
+    margin-bottom: 12px;
+}
+
+.investment h3 {
+    margin-top: 0;
+}
+
+.withdraw {
+    width: 100%;
+    margin-top: 12px;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    background: #19b967;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.withdraw:hover {
+    background: #16a85d;
+}
+
+
+/* =========================
+   CLASSEMENT
+========================= */
+
+.player {
+    display: flex;
+    justify-content: space-between;
+    padding: 13px;
+    border-bottom: 1px solid #293653;
+}
+
+.player.me {
+    background: #1c3c4c;
+    border-radius: 10px;
+}
+
+
+/* =========================
+   MODAL
+========================= */
+
+.modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.75);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+}
+
+.modal-box {
+    background: #121a30;
+    padding: 25px;
+    border-radius: 18px;
+    width: 90%;
+    max-width: 400px;
+    text-align: center;
+}
+
+.modal-buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.modal-buttons button {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.no {
+    background: #df4d60;
+}
+
+.yes {
+    background: #19b967;
+}
+
+
+/* =========================
+   TOAST
+========================= */
+
+#toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #192541;
+    padding: 15px 20px;
+    border-radius: 12px;
+    display: none;
+    z-index: 200;
+}
+
+
+/* MOBILE */
+
+@media(max-width:700px) {
+
+    .container {
+        padding: 12px;
+    }
+
+    .nav {
+        flex-direction: column;
+    }
+
+}
+
+</style>
+</head>
+
+
+<body>
+
+<div class="container">
+
+
+    <!-- =========================
+         HEADER
+    ========================== -->
+
+    <div class="header">
+
+        <div>
+
+            <h1>📈 Market Rush</h1>
+
+            <p>
+                Simulation de trading avec argent virtuel
+            </p>
+
+        </div>
+
+
+        <div class="money">
+
+            💰 <span id="money">
+                1 000,00 €
+            </span>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================
+         NAVIGATION
+    ========================== -->
+
+    <div class="nav">
+
+        <button
+            class="active"
+            onclick="showSection('market', this)"
+        >
+            📈 Marché
+        </button>
+
+
+        <button
+            onclick="showSection('investments', this)"
+        >
+            💼 Mes investissements
+        </button>
+
+
+        <button
+            onclick="showSection('ranking', this)"
+        >
+            🏆 Classement
+        </button>
+
+    </div>
+
+
+
+    <!-- =========================
+         MARCHE
+    ========================== -->
+
+    <div
+        id="market"
+        class="section active"
+    >
+
+        <div class="panel">
+
+            <h2>
+                📈 Marché
+            </h2>
+
+
+            <div class="timer">
+
+                Prochaine évolution dans :
+
+                <b>
+                    <span id="timer">
+                        60
+                    </span>s
+                </b>
+
+            </div>
+
+
+            <div
+                id="marketList"
+                class="market"
+            ></div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- =========================
+         INVESTISSEMENTS
+    ========================== -->
+
+    <div
+        id="investments"
+        class="section"
+    >
+
+        <div class="panel">
+
+            <h2>
+                💼 Mes investissements
+            </h2>
+
+
+            <div
+                id="investmentList"
+            ></div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- =========================
+         CLASSEMENT
+    ========================== -->
+
+    <div
+        id="ranking"
+        class="section"
+    >
+
+        <div class="panel">
+
+            <h2>
+                🏆 Classement
+            </h2>
+
+
+            <div
+                id="rankingList"
+            ></div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<!-- =========================
+     MODAL
+========================== -->
+
+<div
+    id="modal"
+    class="modal"
+>
+
+    <div class="modal-box">
+
+        <h2>
+            ⚠️ Confirmer
+        </h2>
+
+
+        <p id="confirmationText"></p>
+
+
+        <div class="modal-buttons">
+
+            <button
+                class="no"
+                onclick="closeModal()"
+            >
+                NON
+            </button>
+
+
+            <button
+                class="yes"
+                onclick="confirmInvestment()"
+            >
+                OUI, INVESTIR
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<div id="toast"></div>
+
+
+
+<script>
+
+
+/* =========================
+   ARGENT DU JOUEUR
+========================= */
+
+let money = 1000;
+
+
+
+/* =========================
+   ACTIF SELECTIONNE
+========================= */
+
+let selectedAsset = null;
+
+let selectedAmount = 0;
+
+
+
+/* =========================
+   INVESTISSEMENTS
+========================= */
+
+let investments = {};
+
+
+
+/* =========================
+   PRIX DES ACTIFS
+========================= */
+
+let prices = {
+
+    "MacDau": 100,
+
+    "Pomme": 150,
+
+    "Telsa": 220,
+
+    "Nique": 80,
+
+    "Amazone": 180,
+
+    "Coco-Cola": 120,
+
+    "GameBox": 95,
+
+    "Netflisque": 160,
+
+    "Robloxia": 130,
+
+    "SpeedCar": 250,
+
+    "BitCoin": 1000,
+
+    "Etherium": 700,
+
+    "CryptoX": 400
+
+};
+
+
+
+/* =========================
+   POURCENTAGES ACTUELS
+========================= */
+
+let changes = {};
+
+
+/*
+    Au début tous les actifs
+    sont à 0%.
+*/
+
+Object.keys(prices).forEach(function(name) {
+
+    changes[name] = 0;
+
+});
+
+
+
+/* =========================
+   BOTS
+========================= */
+
+let bots = [
+
+    ["DarkMoney", 12840],
+
+    ["TraderX", 9430],
+
+    ["InvestBot", 7215],
+
+    ["CryptoKing", 6840],
+
+    ["MoneyMax", 6120],
+
+    ["FastTrader", 5580],
+
+    ["WolfTrade", 4930],
+
+    ["GoldPlayer", 4310],
+
+    ["MarketPro", 3890],
+
+    ["RichKid", 3470],
+
+    ["BullMaster", 3210],
+
+    ["AlphaBot", 2900],
+
+    ["RocketTrade", 2510],
+
+    ["CoinBoy", 2180],
+
+    ["MiniTrader", 1750],
+
+    ["NewInvestor", 1320]
+
+];
+
+
+
+/* =========================
+   MONTANTS
+========================= */
+
+let amounts = [
+
+    1,
+
+    10,
+
+    100,
+
+    500,
+
+    1000,
+
+    5000,
+
+    10000
+
+];
+
+
+
+/* =========================
+   FORMAT EURO
+========================= */
+
+function euro(number) {
+
+    return number.toLocaleString(
+        "fr-FR",
+        {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }
+    ) + " €";
+
+}
+
+
+
+/* =========================
+   NAVIGATION
+========================= */
+
+function showSection(section, button) {
+
+
+    document
+        .querySelectorAll(".section")
+        .forEach(function(element) {
+
+            element.classList.remove("active");
+
+        });
+
+
+    document
+        .querySelectorAll(".nav button")
+        .forEach(function(element) {
+
+            element.classList.remove("active");
+
+        });
+
+
+    document
+        .getElementById(section)
+        .classList.add("active");
+
+
+    button.classList.add("active");
+
+}
+
+
+
+/* =========================
+   AFFICHER LE MARCHE
+========================= */
+
+function renderMarket() {
+
+
+    let list =
+        document.getElementById("marketList");
+
+
+    list.innerHTML = "";
+
+
+    Object.keys(prices).forEach(function(name) {
+
+
+        let price =
+            prices[name];
+
+
+        let change =
+            changes[name];
+
+
+        let changeClass;
+
+
+        let icon;
+
+
+        if (change >= 0) {
+
+            changeClass = "green-text";
+
+            icon = "📈";
+
+        } else {
+
+            changeClass = "red-text";
+
+            icon = "📉";
+
+        }
+
+
+
+        let card =
+            document.createElement("div");
+
+
+        card.className = "asset";
+
+
+        card.innerHTML = `
+
+            <div class="asset-name">
+
+                ${name}
+
+            </div>
+
+
+            <div class="price">
+
+                ${euro(price)}
+
+            </div>
+
+
+            <div class="change ${changeClass}">
+
+                ${icon}
+
+                ${change >= 0 ? "+" : ""}${change.toFixed(2)}%
+
+            </div>
+
+
+            <div>
+
+                Choisis un montant :
+
+            </div>
+
+
+            <div class="amounts"></div>
+
+
+            <button class="invest">
+
+                💰 INVESTIR
+
+            </button>
+
+        `;
+
+
+
+        let amountContainer =
+            card.querySelector(".amounts");
+
+
+
+        amounts.forEach(function(amount) {
+
+
+            let button =
+                document.createElement("button");
+
+
+            button.textContent =
+                amount.toLocaleString("fr-FR") + " €";
+
+
+            if (amount > money) {
+
+                button.disabled = true;
+
+                button.style.opacity = "0.35";
+
+            }
+
+
+
+            button.onclick =
+                function() {
+
+
+                    card
+                        .querySelectorAll(
+                            ".amounts button"
+                        )
+                        .forEach(function(b) {
+
+                            b.classList.remove(
+                                "selected"
+                            );
+
+                        });
+
+
+                    button.classList.add(
+                        "selected"
+                    );
+
+
+                    selectedAmount =
+                        amount;
+
+
+                    selectedAsset =
+                        name;
+
+                };
+
+
+
+            amountContainer
+                .appendChild(button);
+
+        });
+
+
+
+        card
+            .querySelector(".invest")
+            .onclick =
+            function() {
+
+
+                if (selectedAsset !== name) {
+
+                    selectedAmount = 0;
+
+                }
+
+
+                if (selectedAmount <= 0) {
+
+                    showToast(
+                        "⚠️ Choisis un montant."
+                    );
+
+                    return;
+
+                }
+
+
+                if (selectedAmount > money) {
+
+                    showToast(
+                        "❌ Tu n'as pas assez d'argent."
+                    );
+
+                    return;
+
+                }
+
+
+                selectedAsset =
+                    name;
+
+
+                document
+                    .getElementById(
+                        "confirmationText"
+                    )
+                    .textContent =
+
+                    "Investir " +
+
+                    euro(selectedAmount) +
+
+                    " dans " +
+
+                    name +
+
+                    " ?";
+
+
+                document
+                    .getElementById("modal")
+                    .style.display =
+                    "flex";
+
+            };
+
+
+
+        list.appendChild(card);
+
+    });
+
+}
+
+
+
+/* =========================
+   CONFIRMER INVESTISSEMENT
+========================= */
+
+function confirmInvestment() {
+
+
+    let amount =
+        selectedAmount;
+
+
+    let asset =
+        selectedAsset;
+
+
+    if (!asset || amount <= 0) {
+
+        closeModal();
+
+        return;
+
+    }
+
+
+    if (amount > money) {
+
+        closeModal();
+
+        showToast(
+            "❌ Tu n'as pas assez d'argent."
+        );
+
+        return;
+
+    }
+
+
+    let price =
+        prices[asset];
+
+
+
+    if (!investments[asset]) {
+
+
+        investments[asset] = {
+
+            invested: amount,
+
+            buyPrice: price
+
+        };
+
+
+    } else {
+
+
+        let old =
+            investments[asset];
+
+
+        let total =
+            old.invested + amount;
+
+
+        old.buyPrice =
+
+            (
+
+                old.invested *
+                old.buyPrice
+
+                +
+
+                amount *
+                price
+
+            ) / total;
+
+
+        old.invested =
+            total;
+
+    }
+
+
+
+    money -= amount;
+
+
+    selectedAmount = 0;
+
+    selectedAsset = null;
+
+
+    closeModal();
+
+
+    updateEverything();
+
+
+    showToast(
+        "✅ Investissement effectué !"
+    );
+
+}
+
+
+
+/* =========================
+   FERMER MODAL
+========================= */
+
+function closeModal() {
+
+    document
+        .getElementById("modal")
+        .style.display = "none";
+
+}
+
+
+
+/* =========================
+   INVESTISSEMENTS
+========================= */
+
+function renderInvestments() {
+
+
+    let list =
+        document.getElementById(
+            "investmentList"
+        );
+
+
+    list.innerHTML = "";
+
+
+    let keys =
+        Object.keys(investments);
+
+
+
+    if (keys.length === 0) {
+
+
+        list.innerHTML = `
+
+            <p>
+
+                Tu n'as aucun investissement.
+
+                <br><br>
+
+                Va dans 📈 Marché
+                pour investir.
+
+            </p>
+
+        `;
+
+
+        return;
+
+    }
+
+
+
+    keys.forEach(function(name) {
+
+
+        let investment =
+            investments[name];
+
+
+        let currentPrice =
+            prices[name];
+
+
+        let currentValue =
+
+            investment.invested *
+
+            currentPrice /
+
+            investment.buyPrice;
+
+
+        let gain =
+
+            currentValue -
+
+            investment.invested;
+
+
+
+        let div =
+            document.createElement("div");
+
+
+        div.className =
+            "investment";
+
+
+
+        div.innerHTML = `
+
+            <h3>
+
+                ${name}
+
+            </h3>
+
+
+            <p>
+
+                💰 Investi :
+
+                <b>
+
+                    ${euro(
+                        investment.invested
+                    )}
+
+                </b>
+
+            </p>
+
+
+            <p>
+
+                📊 Valeur actuelle :
+
+                <b>
+
+                    ${euro(
+                        currentValue
+                    )}
+
+                </b>
+
+            </p>
+
+
+            <p class="${
+                gain >= 0
+                ? "green-text"
+                : "red-text"
+            }">
+
+                ${
+                    gain >= 0
+                    ? "📈 Gain"
+                    : "📉 Perte"
+                }
+
+                :
+
+                ${gain >= 0 ? "+" : ""}
+
+                ${euro(gain)}
+
+            </p>
+
+
+            <button class="withdraw">
+
+                💸 RETIRER MON INVESTISSEMENT
+
+            </button>
+
+        `;
+
+
+
+        div
+            .querySelector(".withdraw")
+            .onclick = function() {
+
+                withdrawInvestment(name);
+
+            };
+
+
+
+        list.appendChild(div);
+
+    });
+
+}
+
+
+
+/* =========================
+   RETIRER INVESTISSEMENT
+========================= */
+
+function withdrawInvestment(name) {
+
+
+    let investment =
+        investments[name];
+
+
+    if (!investment) {
+
+        return;
+
+    }
+
+
+
+    let currentPrice =
+        prices[name];
+
+
+    let currentValue =
+
+        investment.invested *
+
+        currentPrice /
+
+        investment.buyPrice;
+
+
+    let gain =
+
+        currentValue -
+
+        investment.invested;
+
+
+
+    money += currentValue;
+
+
+    delete investments[name];
+
+
+
+    updateEverything();
+
+
+
+    showToast(
+
+        "💸 " +
+
+        euro(currentValue) +
+
+        " récupérés ! " +
+
+        (
+
+            gain >= 0
+
+            ? "Gain : +"
+
+            : "Perte : "
+
+        ) +
+
+        euro(gain)
+
+    );
+
+}
+
+
+
+/* =========================
+   VALEUR DES INVESTISSEMENTS
+========================= */
+
+function getInvestmentValue() {
+
+
+    let total = 0;
+
+
+    Object.keys(investments)
+        .forEach(function(name) {
+
+
+            let investment =
+                investments[name];
+
+
+            total +=
+
+                investment.invested *
+
+                prices[name] /
+
+                investment.buyPrice;
+
+        });
+
+
+    return total;
+
+}
+
+
+
+/* =========================
+   CLASSEMENT
+========================= */
+
+function renderRanking() {
+
+
+    let list =
+        document.getElementById(
+            "rankingList"
+        );
+
+
+    list.innerHTML = "";
+
+
+    let players = [];
+
+
+
+    bots.forEach(function(bot) {
+
+
+        players.push({
+
+            name: bot[0],
+
+            money: bot[1]
+
+        });
+
+    });
+
+
+
+    players.push({
+
+        name: "👑 TOI",
+
+        money:
+            money +
+            getInvestmentValue(),
+
+        me: true
+
+    });
+
+
+
+    players.sort(function(a,b) {
+
+        return b.money - a.money;
+
+    });
+
+
+
+    players.forEach(
+        function(player, index) {
+
+
+            let div =
+                document.createElement(
+                    "div"
+                );
+
+
+            div.className =
+
+                "player " +
+
+                (
+                    player.me
+                    ? "me"
+                    : ""
+                );
+
+
+            div.innerHTML = `
+
+                <span>
+
+                    #${index + 1}
+
+                    ${player.name}
+
+                </span>
+
+
+                <b>
+
+                    ${euro(
+                        player.money
+                    )}
+
+                </b>
+
+            `;
+
+
+            list.appendChild(div);
+
+        }
+
+    );
+
+}
+
+
+
+/* =========================
+   TOUT METTRE A JOUR
+========================= */
+
+function updateEverything() {
+
+
+    document
+        .getElementById("money")
+        .textContent =
+        euro(money);
+
+
+    renderMarket();
+
+
+    renderInvestments();
+
+
+    renderRanking();
+
+}
+
+
+
+/* =========================
+   MESSAGE
+========================= */
+
+function showToast(message) {
+
+
+    let toast =
+        document.getElementById(
+            "toast"
+        );
+
+
+    toast.textContent =
+        message;
+
+
+    toast.style.display =
+        "block";
+
+
+    setTimeout(function() {
+
+        toast.style.display =
+            "none";
+
+    }, 2500);
+
+}
+
+
+
+/* =========================
+   MARCHE
+   CHANGEMENT TOUTES LES 60s
+========================= */
+
+let timer = 60;
+
+
+
+setInterval(function() {
+
+
+    timer--;
+
+
+    document
+        .getElementById("timer")
+        .textContent =
+        timer;
+
+
+
+    if (timer <= 0) {
+
+
+        timer = 60;
+
+
+
+        /*
+            CHAQUE ACTIF CHANGE
+            ENTRE -6% ET +6%
+        */
+
+        Object.keys(prices)
+            .forEach(function(name) {
+
+
+                /*
+                    Exemple :
+
+                    -3.52%
+                    +4.27%
+                    +1.13%
+                    -5.84%
+                */
+
+                let variation =
+
+                    Math.random() * 12 - 6;
+
+
+
+                /*
+                    On garde le %
+                    affiché à l'écran
+                */
+
+                changes[name] =
+                    variation;
+
+
+
+                /*
+                    On change réellement
+                    le prix
+                */
+
+                prices[name] =
+
+                    prices[name] *
+
+                    (
+                        1 +
+                        variation / 100
+                    );
+
+
+
+                /*
+                    Le prix ne peut
+                    jamais descendre
+                    sous 1 €
+                */
+
+                prices[name] =
+                    Math.max(
+                        1,
+                        prices[name]
+                    );
+
+            });
+
+
+
+        /*
+            Mise à jour du marché,
+            des investissements
+            et du classement
+        */
+
+        updateEverything();
+
+
+
+        showToast(
+            "📊 Le marché vient de changer !"
+        );
+
+    }
+
+
+}, 1000);
+
+
+
+/* =========================
+   DEMARRAGE
+========================= */
+
+updateEverything();
+
+</script>
+
+</body>
+</html>
